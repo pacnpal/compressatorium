@@ -927,7 +927,21 @@ caller's cleanup already swept doesn't count as a failure. That name is removed
 only while it is still the inode just linked (`stat` through the same folder
 descriptor, #431): a file put under the `src` name between the link and the
 unlink is someone else's and stays. Where neither is available, it refuses
-with `OSError(ENOTSUP)` rather than falling back to a check-then-rename.
+with `NoSafeMove` (an `OSError`, `ENOTSUP`) rather than falling back to a
+check-then-rename.
+
+The one exception is opt-in (#602): with `COMPRESSATORIUM_CHECKED_RENAME_FALLBACK`
+(`settings.checked_rename_fallback`) on, a filesystem with neither (rclone FUSE
+answers `RENAME_NOREPLACE` with `EINVAL` and `link` with `EPERM`; sshfs is
+similar) takes `_checked_rename`: `lstat` that `dst` is free, plain `rename`,
+then `stat` `dst` back and compare its kind and, for a file, its size with what
+`src` was. A mismatch raises `PlacementCommitted`, since `src`'s name is gone.
+Nothing is created at `dst` before the rename, so there is no empty placeholder
+for a write cache to upload late. It is not atomic, which is why it is off by
+default: a file created at `dst` between the check and the rename is replaced.
+It covers the identity-sensitive path too, taken when `_move_by_quarantine`
+fails at its first step (the link) with nothing moved. The refusal names the
+setting.
 
 That check still leaves a window before the unlink, so a move of a user's file,
 whose name someone else may reuse at any moment, passes `identity_sensitive=True`
