@@ -128,6 +128,15 @@ class Settings(BaseSettings):
     # to require a token for the Web UI and /api routes. When enabled, set a token
     # explicitly or the app creates a persistent token in CHD_DATA_DIR/auth_token.
     enable_auth: bool = Field(default=False, alias="COMPRESSATORIUM_ENABLE_AUTH")
+
+    # Placing converted output on a filesystem with neither an atomic
+    # no-replace rename nor hard links (rclone, sshfs; #602). Off: refused. On:
+    # a checked rename (name free, then rename), which a file created at the
+    # same name in between can still be lost to. Never used to move a user's
+    # own file. See utils.path_utils._checked_rename.
+    checked_rename_fallback: bool = Field(
+        default=False, alias="COMPRESSATORIUM_CHECKED_RENAME_FALLBACK",
+    )
     auth_token: str | None = Field(
         default=None,
         alias="COMPRESSATORIUM_AUTH_TOKEN",

@@ -4,6 +4,17 @@
 
 ### Added
 
+- **Placing on rclone and sshfs mounts** (#602). These mounts have neither hard
+  links nor an atomic no-replace rename, so a converted file was never placed on
+  them: the job failed with "supports neither hard links nor an atomic no-replace
+  rename" and kept the checked output in `.compressatorium-stage`. Set
+  `COMPRESSATORIUM_CHECKED_RENAME_FALLBACK=true` to place there with a checked
+  rename: the name is checked free, then the file is renamed. It is off by
+  default because it is not atomic, so a file another program creates under the
+  same name in that moment can be replaced. It covers converted output only:
+  moving your own files (renaming an Image, an Inbox's originals, the RomM swap)
+  still needs hard links or an atomic no-replace rename. The error now names the
+  setting.
 - **The finish says how much smaller** (#595).
   - A finished conversion's toast says what it did, for example "→ Game.chd ·
     checked · saved 2.1 MB", or "2.1 MB smaller, original kept".

@@ -77,6 +77,62 @@ _NO_HARDLINK_ERRNOS = frozenset({
 })
 
 
+class NoSafeMove(OSError):
+    """The filesystem has neither an atomic no-replace rename nor hard links,
+    so :func:`place_without_clobbering` can't move a file there without risking
+    another one (``errno`` is ``ENOTSUP``). rclone and sshfs mounts (#602)."""
+
+
+_FALLBACK_HINT = (
+    " (set COMPRESSATORIUM_CHECKED_RENAME_FALLBACK=true to allow a checked rename "
+    "on filesystems like this, such as rclone and sshfs mounts)"
+)
+
+
+def _checked_rename(
+    src: str, dst: str, src_dir_fd: int | None, dst_dir_fd: int | None,
+) -> None:
+    """The opt-in fallback where the filesystem has neither an atomic
+    no-replace rename nor hard links (``COMPRESSATORIUM_CHECKED_RENAME_FALLBACK``,
+    #602): check that *dst* is free, then ``rename``.
+
+    Not atomic. A file another process creates at *dst* between the check
+    and the rename is replaced (rclone's rename overwrites), which is why it
+    is off by default and never used for a user's file
+    (``identity_sensitive``). It creates nothing at *dst* before the rename,
+    so it leaves no empty placeholder for a write cache to upload late.
+
+    Raises like ``os.rename`` (``FileExistsError`` when *dst* is taken at the
+    check): a rename either happened or didn't, so a caller's usual handling
+    holds. *dst* is read back afterwards for the log only: one that reads
+    back as another kind of entry or another size is logged, never raised,
+    since the rename has already happened and raising would tell the caller
+    nothing moved.
+    """
+    before = os.stat(src, dir_fd=src_dir_fd, follow_symlinks=False)
+    if _stat_unless_gone(dst, dst_dir_fd) is not None:
+        raise FileExistsError(errno.EEXIST, "Already exists; not replaced", dst)
+    os.rename(src, dst, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+    logger.warning(
+        "place_without_clobbering: no safe no-replace move here; moved %s to %s "
+        "with the checked rename fallback (COMPRESSATORIUM_CHECKED_RENAME_FALLBACK)",
+        src, dst,
+    )
+    try:
+        after = os.stat(dst, dir_fd=dst_dir_fd, follow_symlinks=False)
+    except OSError as exc:
+        logger.error("place_without_clobbering: %s couldn't be read back: %s", dst, exc)
+        return
+    if stat.S_IFMT(after.st_mode) != stat.S_IFMT(before.st_mode) or (
+        stat.S_ISREG(before.st_mode) and after.st_size != before.st_size
+    ):
+        logger.error(
+            "place_without_clobbering: %s reads back as %d bytes after the checked "
+            "rename, not %d: another file may have taken the name", dst,
+            after.st_size, before.st_size,
+        )
+
+
 def place_without_clobbering(
     src: str, dst: str, *, src_dir_fd: int | None = None, dst_dir_fd: int | None = None,
     identity_sensitive: bool = False,
@@ -95,8 +151,12 @@ def place_without_clobbering(
     2. Where the kernel or filesystem has none, a hard link, then removing the
        ``src`` name, only while it is still the file just linked (#431): a
        file put under that name in between is never deleted.
-    3. Neither available: refuse with ``OSError(ENOTSUP)`` rather than fall
-       back to a check-then-rename that could overwrite another file.
+    3. Neither available: refuse with :class:`NoSafeMove` (``ENOTSUP``)
+       rather than fall back to a check-then-rename that could overwrite
+       another file. Unless the operator opted in with
+       ``COMPRESSATORIUM_CHECKED_RENAME_FALLBACK`` (#602, rclone and sshfs
+       mounts): then :func:`_checked_rename`, which narrows that risk to a
+       short window but can't close it. Never for ``identity_sensitive``.
 
     That link fallback still has a window between its check and the unlink. A
     move of a user's file, whose name someone else may reuse at any moment,
@@ -127,6 +187,9 @@ def place_without_clobbering(
     if renamed:
         return
     if identity_sensitive:
+        # Never the checked rename (#602): it moves by name, so it can't bind
+        # the move to the file the caller checked, and a user's file is exactly
+        # the case where another one may take the name meanwhile.
         _move_by_quarantine(src, dst, src_dir_fd, dst_dir_fd)
         return
     try:
@@ -140,11 +203,14 @@ def place_without_clobbering(
     except OSError as exc:
         if exc.errno not in _NO_HARDLINK_ERRNOS:
             raise
-        raise OSError(
+        if settings.checked_rename_fallback:
+            _checked_rename(src, dst, src_dir_fd, dst_dir_fd)
+            return
+        raise NoSafeMove(
             errno.ENOTSUP,
             "the output filesystem supports neither hard links nor an atomic "
             "no-replace rename, so the file can't be placed without risking "
-            "overwriting another one",
+            "overwriting another one" + _FALLBACK_HINT,
             dst,
         ) from exc
     # The move is complete once the link exists. Failing to remove the source
@@ -181,7 +247,7 @@ def _link_no_clobber(src: str, dst: str, src_dir_fd: int | None, dst_dir_fd: int
     except OSError as exc:
         if exc.errno not in _NO_HARDLINK_ERRNOS:
             raise
-        raise OSError(
+        raise NoSafeMove(
             errno.ENOTSUP,
             "the filesystem supports neither hard links nor an atomic no-replace "
             "rename, so the file can't be moved without risking another one",

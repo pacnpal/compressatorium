@@ -927,7 +927,24 @@ caller's cleanup already swept doesn't count as a failure. That name is removed
 only while it is still the inode just linked (`stat` through the same folder
 descriptor, #431): a file put under the `src` name between the link and the
 unlink is someone else's and stays. Where neither is available, it refuses
-with `OSError(ENOTSUP)` rather than falling back to a check-then-rename.
+with `NoSafeMove` (an `OSError`, `ENOTSUP`) rather than falling back to a
+check-then-rename.
+
+The one exception is opt-in (#602): with `COMPRESSATORIUM_CHECKED_RENAME_FALLBACK`
+(`settings.checked_rename_fallback`) on, a filesystem with neither (rclone FUSE
+answers `RENAME_NOREPLACE` with `EINVAL` and `link` with `EPERM`; sshfs is
+similar) takes `_checked_rename`: `lstat` that `dst` is free, then a plain
+`rename`, which either happened or didn't, so callers handle it as they handle
+any move. `dst` is read back afterwards for the log only: a read back that fails
+or shows another kind or size is logged as an error, never raised, because
+raising after the rename would tell the caller nothing moved (CodeRabbit and
+Codex on #603). Nothing is created at `dst` before the rename, so there is no
+empty placeholder for a write cache to upload late. It is not atomic, which is
+why it is off by default: a file created at `dst` between the check and the
+rename is replaced. It is never used for an identity-sensitive move (an Inbox's
+originals, the Image rename, a RomM swap parking its Source): a rename by name
+can't stay bound to the file the caller checked, so those still refuse on such
+a filesystem. The plain path's refusal names the setting.
 
 That check still leaves a window before the unlink, so a move of a user's file,
 whose name someone else may reuse at any moment, passes `identity_sensitive=True`

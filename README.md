@@ -831,6 +831,12 @@ Remote RomM needs no special mode: mount the library over NFS/SMB/rclone and it
 behaves exactly like a local one. No ROM is ever copied over HTTP — only the
 catalog travels over the API.
 
+On an rclone or sshfs mount, set `COMPRESSATORIUM_CHECKED_RENAME_FALLBACK=true`:
+those mounts have neither hard links nor an atomic no-replace rename, so placing a
+converted file there is refused without it. The RomM swap still needs a mount
+that has one of them. See
+[DOCKER-COMPOSE.md](docs/DOCKER-COMPOSE.md) for what the setting trades away.
+
 #### Converting
 
 Pick a platform and you get the ordinary workspace — the same file list, row
