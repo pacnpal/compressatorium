@@ -833,7 +833,8 @@ catalog travels over the API.
 
 On an rclone or sshfs mount, set `COMPRESSATORIUM_CHECKED_RENAME_FALLBACK=true`:
 those mounts have neither hard links nor an atomic no-replace rename, so placing a
-converted file there is refused without it. See
+converted file there is refused without it. The RomM swap still needs a mount
+that has one of them. See
 [DOCKER-COMPOSE.md](docs/DOCKER-COMPOSE.md) for what the setting trades away.
 
 #### Converting

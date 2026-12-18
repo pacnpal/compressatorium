@@ -129,9 +129,11 @@ instead after converting.
 one, and it does that with a hard link or an atomic no-replace rename. rclone and
 sshfs mounts have neither, so on them placement is refused by default and the
 checked output stays in the hidden `.compressatorium-stage` folder. Set
-`COMPRESSATORIUM_CHECKED_RENAME_FALLBACK=true` to place on them with a checked
-rename instead (#602), or convert into a local library and move the results to
-the mount yourself. Mounts that support hard links, as NFS does, need neither.
+`COMPRESSATORIUM_CHECKED_RENAME_FALLBACK=true` to place converted output on
+them with a checked rename instead (#602), or convert into a local library and
+move the results to the mount yourself. The setting doesn't cover moving your
+own files, so renaming an Image, an Inbox's originals and the RomM swap still
+refuse there. Mounts that support hard links, as NFS does, need neither.
 
 **After converting:** RomM has to rescan before it sees the new files. On a local
 bind mount, RomM's filesystem watcher
@@ -217,7 +219,7 @@ Volume behavior:
 | `COMPRESSATORIUM_ENABLE_AUTH` | `false` | Enable token auth for the Web UI and `/api`. Off by default; set `true` to require a token. |
 | `COMPRESSATORIUM_AUTH_TOKEN` / `CHD_AUTH_TOKEN` | generated in `/config/auth_token` | Web UI/API password (when auth is enabled). Use it via HTTP Basic, bearer token, or `X-Compressatorium-Token`. |
 | `COMPRESSATORIUM_AUTH_USERNAME` | `admin` | HTTP Basic username for the Web UI (when auth is enabled). |
-| `COMPRESSATORIUM_CHECKED_RENAME_FALLBACK` | `false` | Allow placing files on a library filesystem that has neither hard links nor an atomic no-replace rename (rclone and sshfs mounts, #602). Off, placement there is refused and the checked output is kept in `.compressatorium-stage`. On, Compressatorium checks the name is free, renames, and reads the result back. That is not atomic: a file another program creates under the same name in that moment can be replaced. |
+| `COMPRESSATORIUM_CHECKED_RENAME_FALLBACK` | `false` | Allow placing files on a library filesystem that has neither hard links nor an atomic no-replace rename (rclone and sshfs mounts, #602). Off, placement there is refused and the checked output is kept in `.compressatorium-stage`. On, Compressatorium checks the name is free, then renames. That is not atomic: a file another program creates under the same name in that moment can be replaced. Covers converted output only; renaming an Image, an Inbox's originals and the RomM swap still refuse on such a mount. |
 | `CHD_TEMP_DIR` | `/config/temp` | Temporary working directory for archive extraction (auto-created) |
 | `CHD_CONCURRENCY_LOCK_DIR` | `/config/locks` | Directory for job lock files, conversion slots and the Rule scheduler lock, shared by every container that mounts `/config`. Created at start; the process stops with an error if it can't be |
 | `COMPRESSATORIUM_DB_PATH` | `/config/compressatorium.db` | Unified SQLite database (DAT index, DAT-sync state, match cache, CHD metadata, verification state). On first startup, legacy JSON files are auto-migrated to this DB and renamed to `*.migrated.bak` (never deleted). Custom legacy paths set via `CHD_METADATA_STORE`, `CHD_VERIFICATION_STORE`, `CHD_DAT_STORE` or `CHD_DAT_SYNC_STORE` are honored during migration. |

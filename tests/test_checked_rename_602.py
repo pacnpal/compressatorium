@@ -33,18 +33,15 @@ def _quarantine_folders(folder) -> list[str]:
     return [n for n in os.listdir(folder) if n.startswith(".compressatorium-q-")]
 
 
-@pytest.mark.parametrize("identity_sensitive", [False, True])
 def test_off_by_default_the_move_is_refused_and_says_how_to_allow_it(
-    tmp_path, monkeypatch, no_safe_move, identity_sensitive,
+    tmp_path, monkeypatch, no_safe_move,
 ):
     _fallback(monkeypatch, False)
     src, dst = tmp_path / "Game.chd", tmp_path / "out.chd"
     src.write_bytes(b"checked output")
 
     with pytest.raises(path_utils.NoSafeMove) as raised:
-        path_utils.place_without_clobbering(
-            str(src), str(dst), identity_sensitive=identity_sensitive,
-        )
+        path_utils.place_without_clobbering(str(src), str(dst))
 
     assert raised.value.errno == errno.ENOTSUP
     assert "COMPRESSATORIUM_CHECKED_RENAME_FALLBACK" in str(raised.value)
@@ -53,36 +50,41 @@ def test_off_by_default_the_move_is_refused_and_says_how_to_allow_it(
     assert _quarantine_folders(tmp_path) == []
 
 
-@pytest.mark.parametrize("identity_sensitive", [False, True])
-def test_on_the_file_is_renamed_into_place(
-    tmp_path, monkeypatch, no_safe_move, identity_sensitive,
-):
+def test_on_the_file_is_renamed_into_place(tmp_path, monkeypatch, no_safe_move):
     _fallback(monkeypatch, True)
     src, dst = tmp_path / "Game.chd", tmp_path / "out.chd"
     src.write_bytes(b"checked output")
 
-    path_utils.place_without_clobbering(
-        str(src), str(dst), identity_sensitive=identity_sensitive,
-    )
+    path_utils.place_without_clobbering(str(src), str(dst))
 
     assert dst.read_bytes() == b"checked output"
     assert not src.exists()
+
+
+def test_on_a_users_file_is_still_never_moved_by_name(tmp_path, monkeypatch, no_safe_move):
+    """An identity-sensitive move (an Inbox's originals, the Image rename, a
+    RomM swap parking its Source) must stay bound to the file its caller
+    checked, which a rename by name can't promise, so it is still refused."""
+    _fallback(monkeypatch, True)
+    src, dst = tmp_path / "Game.iso", tmp_path / "parked.iso"
+    src.write_bytes(b"the user's file")
+
+    with pytest.raises(path_utils.NoSafeMove):
+        path_utils.place_without_clobbering(str(src), str(dst), identity_sensitive=True)
+
+    assert src.read_bytes() == b"the user's file"
+    assert not dst.exists()
     assert _quarantine_folders(tmp_path) == []
 
 
-@pytest.mark.parametrize("identity_sensitive", [False, True])
-def test_on_an_existing_file_is_never_replaced(
-    tmp_path, monkeypatch, no_safe_move, identity_sensitive,
-):
+def test_on_an_existing_file_is_never_replaced(tmp_path, monkeypatch, no_safe_move):
     _fallback(monkeypatch, True)
     src, dst = tmp_path / "Game.chd", tmp_path / "out.chd"
     src.write_bytes(b"checked output")
     dst.write_bytes(b"someone else's file")
 
     with pytest.raises(FileExistsError):
-        path_utils.place_without_clobbering(
-            str(src), str(dst), identity_sensitive=identity_sensitive,
-        )
+        path_utils.place_without_clobbering(str(src), str(dst))
 
     assert dst.read_bytes() == b"someone else's file"
     assert src.read_bytes() == b"checked output"
@@ -122,28 +124,37 @@ def test_on_a_folder_entry_is_renamed_too(tmp_path, monkeypatch, no_safe_move):
     assert not src.exists()
 
 
-def test_a_read_back_that_does_not_match_is_reported_as_placed(
-    tmp_path, monkeypatch, no_safe_move,
+@pytest.mark.parametrize("break_read_back", ["fails", "differs"])
+def test_a_read_back_that_does_not_match_is_logged_never_raised(
+    tmp_path, monkeypatch, caplog, no_safe_move, break_read_back,
 ):
-    """The source's name is gone after the rename, so a short read back is
-    answered as committed, never as a failure a caller would undo."""
+    """Once the rename has happened, the move is done: a read back that fails
+    or differs is logged, and the caller is told the file was placed, never
+    that nothing moved (CodeRabbit and Codex review on #603)."""
     _fallback(monkeypatch, True)
     src, dst = tmp_path / "Game.chd", tmp_path / "out.chd"
     src.write_bytes(b"checked output")
-    real_rename = os.rename
+    real_rename, real_stat = os.rename, os.stat
+    renamed = {"done": False}
 
-    def rename_then_truncate(a, b, **kwargs):
+    def rename(a, b, **kwargs):
         real_rename(a, b, **kwargs)
-        with open(dst, "wb"):
-            pass
+        renamed["done"] = True
+        if break_read_back == "differs":
+            dst.write_bytes(b"")
 
-    monkeypatch.setattr(path_utils.os, "rename", rename_then_truncate)
+    def stat(path, *a, **k):
+        if break_read_back == "fails" and renamed["done"] and str(path) == str(dst):
+            raise OSError(errno.EIO, "Input/output error")
+        return real_stat(path, *a, **k)
 
-    with pytest.raises(path_utils.PlacementCommitted) as raised:
-        path_utils.place_without_clobbering(str(src), str(dst))
+    monkeypatch.setattr(path_utils.os, "rename", rename)
+    monkeypatch.setattr(path_utils.os, "stat", stat)
 
-    assert "0 bytes" in str(raised.value)
-    assert dst.exists()
+    path_utils.place_without_clobbering(str(src), str(dst))
+
+    assert not src.exists()
+    assert any(r.levelname == "ERROR" for r in caplog.records)
 
 
 def test_on_hard_links_are_still_used_where_they_work(tmp_path, monkeypatch):
