@@ -1,5 +1,8 @@
 # Compressatorium
 
+> **Using a stable container, including Unraid Community Applications?** Use the README for your installed version from [GitHub Releases](https://github.com/pacnpal/compressatorium/releases). This development README can describe settings that haven't shipped yet.
+> In [v4.6.0](https://github.com/pacnpal/compressatorium/blob/v4.6.0/README.md#hasheous-integration-optional), find Hasheous under **DAT Library → Hasheous**, not **Settings → Connections**.
+
 > **Fork notice:** This is a fork of MarcTV's Docker CHD Converter. It adds a Web UI and more conversion tools on top of the original CLI converter. Thanks to [MarcTV](https://github.com/MarcTV) for the original.
 
 A game image converter that wraps twelve tools: **CHDMAN** (MAME), **dolphin-tool** (Dolphin Emulator), **z3ds_compressor** (Nintendo 3DS), **nsz** (Nintendo Switch), **maxcso** (PSP/PS2 CSO/ZSO), **7z** (handheld ROM archives), **makeps3iso** (PS3 decrypted folder → ISO), **nkit2iso** (NKit-shrunk GameCube/Wii image → ISO), **JWUDTool** (Wii U WUD ↔ WUX), **extract-xiso** (Xbox / Xbox 360 disc image → XISO), **rom-converto** (the converter RomM ships; Xbox 360 disc image → ZAR, PSP PBP → ISO, 3DS CIA ↔ CCI), and **unar** (a multi-part RAR set from usenet → the one file inside it). It also repacks **eXoDOS** game zips for RomM's in-browser DOS player. Pick the tool that matches your files and convert from a browser, or run it headless from the command line.
