@@ -1616,7 +1616,7 @@ async def test_a_copy_paused_before_its_first_open_sees_the_stop(vol, db, monkey
     opened = []
 
     def may_open(name):
-        if name == "B.iso" and not opened:
+        if name == "B.iso" and "paused" not in opened:
             opened.append("paused")
             for _ in range(250):  # until the other copy's check has stopped
                 if intake._stopped():
