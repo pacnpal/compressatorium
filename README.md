@@ -2311,8 +2311,8 @@ archive-sourced conversion. Note this changes container, so it's a one-way trip:
 (chdman `extractdvd`) gives back the `.iso`, not the original `.cso`/`.zso`/`.dax`.
 The disc image is preserved, but the compressed source is not reproducible once
 deleted. The disc ID is recorded for the CHD just like a direct Create DVD. The
-chain uses chdman's default compression (there is no codec picker
-for it yet).
+chain uses Compressatorium's Create DVD default compression (there is no codec
+picker for it yet).
 
 ### Supported File Formats
 
@@ -3132,9 +3132,9 @@ compressatorium convert <each Volume> --to $CHDMAN_MODE \
 ```
 
 and exits. That is the top level of each Volume, every `.cue`, `.gdi` and
-`.iso` the chdman command reads, no archives, no Platform check and chdman's own
-compression. `CHDMAN_MODE` is `createcd` (default) or `createdvd`. Outputs that
-already exist are skipped. For anything else, run `compressatorium` directly.
+`.iso` the chdman command reads, no archives, no Platform check and the selected
+mode's default compression. `CHDMAN_MODE` is `createcd` (default) or `createdvd`.
+Outputs that already exist are skipped. For anything else, run `compressatorium` directly.
 
 ```bash
 docker run --rm \
@@ -3182,6 +3182,16 @@ errors like “Failed to initialize cdvd,” re-convert with **zlib only**.
 - **lzma**: highest compression, slowest
 - **No compression**: uses `-c none` for uncompressed output
 - **CD-specific codecs**: use cdzl/cdzs/cdlz/cdfl for CD images only
+
+**DVD creation and memory:** With the packaged libFLAC 1.5.0, chdman may
+consume increasing memory when reusing its FLAC encoder
+([upstream report](https://github.com/xiph/flac/pull/948)). Compressatorium's
+Create DVD default now uses `lzma,zlib,huff` without FLAC, including the DVD
+step of CSO → CHD. Explicit codec selections remain unchanged; avoid selecting
+FLAC if you encounter this issue, and prefer zlib alone for emulators that
+require it. This is a workaround for DVD creation, not a libFLAC fix or a
+change to the other modes. On older releases, explicitly choosing codecs
+without FLAC avoids that encoder-reuse path.
 
 For Dolphin formats, choose a single codec (zstd/bzip2/lzma/lzma2) and an optional level.
 Use `chdman help createcd` or `chdman help createdvd` for codec details.
