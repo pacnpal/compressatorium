@@ -474,6 +474,11 @@
 
 ### Fixed
 
+- **Avoid FLAC memory growth in default DVD jobs** (#604). DVD-to-CHD
+  conversions, including CSO → CHD, omit FLAC when no codec was chosen
+  (`lzma,zlib,huff`) to work around the libFLAC 1.5.0 encoder-reuse issue.
+  Explicit codec choices are unchanged. Choose zlib alone if your emulator
+  requires it.
 - **SQLAlchemy 2.1 can't stop the app from starting.** It %-escapes characters like
   `é` in the database URL, and Alembic fails on a bare `%`. With such a character in
   the data path, migrations failed at startup. The default `/config` was not
