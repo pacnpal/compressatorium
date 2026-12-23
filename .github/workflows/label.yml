@@ -6,7 +6,8 @@
 # https://github.com/actions/labeler
 
 name: Labeler
-on: [pull_request_target]
+# GitHub blocks pull_request_target by default in public repos.
+on: [pull_request]
 
 # Default to read-only; the label job re-declares the PR write scope it needs.
 permissions:
@@ -14,7 +15,8 @@ permissions:
 
 jobs:
   label:
-
+    # A fork's PR gets a read-only token, so it can't be labelled.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
