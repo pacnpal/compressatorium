@@ -69,8 +69,10 @@ async def test_abandon_after_placement_never_sweeps_a_replacement(tmp_path):
     out = tmp_path / "Game.out"
     placement = OutputPlacement(str(out), label="ZAR")
     placement.place(str(produced))
-    out.unlink()
-    out.write_bytes(b"SOMEONE ELSE'S")
+    # Written before ours goes away, so it can't be handed the freed inode.
+    theirs = tmp_path / "theirs"
+    theirs.write_bytes(b"SOMEONE ELSE'S")
+    theirs.replace(out)
 
     await placement.abandon_and_sweep()
 

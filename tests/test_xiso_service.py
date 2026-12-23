@@ -1026,8 +1026,11 @@ def test_remove_if_same_file_leaves_a_replacement_alone(tmp_path):
     ours = os.stat(path)
     assert is_same_file(str(path), ours)
 
-    path.unlink()
-    path.write_bytes(b"THEIRS")  # someone else's file at the same name
+    # Someone else's file at the same name. Written before ours goes away, so
+    # the filesystem can't hand it the inode ours just freed.
+    theirs = tmp_path / "theirs"
+    theirs.write_bytes(b"THEIRS")
+    theirs.replace(path)
     remove_if_same_file(str(path), ours)
     assert path.read_bytes() == b"THEIRS"
 
