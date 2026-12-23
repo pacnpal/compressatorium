@@ -390,8 +390,9 @@ def test_read_fd_capped_reads_on_past_a_size_that_grew(tmp_path: Path, monkeypat
             grower.flush()
             return info
 
-        monkeypatch.setattr(os, "fstat", fstat_then_grow)
-        data = read_fd_capped(handle.fileno(), 100, "rom.bin")
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "fstat", fstat_then_grow)
+            data = read_fd_capped(handle.fileno(), 100, "rom.bin")
     assert data == b"a" * 10 + b"b" * 5
 
 
@@ -409,9 +410,10 @@ def test_read_fd_capped_refuses_a_file_that_grew_past_the_cap(tmp_path: Path, mo
             grower.flush()
             return info
 
-        monkeypatch.setattr(os, "fstat", fstat_then_grow)
-        with pytest.raises(ValueError, match="rom.bin is larger than 12 bytes"):
-            read_fd_capped(handle.fileno(), 12, "rom.bin")
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "fstat", fstat_then_grow)
+            with pytest.raises(ValueError, match="rom.bin is larger than 12 bytes"):
+                read_fd_capped(handle.fileno(), 12, "rom.bin")
 
 
 # ----------------------------------------------------------------------

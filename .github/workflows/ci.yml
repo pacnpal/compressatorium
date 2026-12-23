@@ -1,0 +1,104 @@
+name: CI
+
+# Runs the tests and lint, and builds the image, on every PR, so a dependency
+# update is checked before it merges. The release build (docker-image.yml) is
+# still the only one that pushes an image.
+
+on:
+  pull_request:
+    branches: ["latest"]
+  # On latest, this also fills the caches that PRs read from.
+  push:
+    branches: ["latest"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # The version in the image (Debian trixie's python3).
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "lts/*"
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt -r requirements-dev.txt
+          npm ci
+
+      - name: Ruff
+        run: ruff check .
+
+      - name: ESLint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+
+      # The frontend tests run the real stores through node_modules.
+      - name: Pytest
+        if: ${{ !cancelled() }}
+        env:
+          PYTHONPATH: app
+        run: python -m pytest -q tests
+
+  image:
+    name: Build image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Hadolint
+        uses: hadolint/hadolint-action@2332a7b74a6de0dda2e2221d575162eba76ba5e5 # v3.3.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: error
+          ignore: DL3008,DL3013
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+
+      # amd64 only: arm64 needs emulation and takes far longer. The release
+      # build covers it.
+      - name: Build
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v6
+        with:
+          context: .
+          load: true
+          tags: compressatorium:ci
+          cache-from: type=gha,scope=ci
+          # Only latest writes. PRs can read its cache, but not each other's.
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=ci,mode=max' || '' }}
+
+      - name: Start the image and wait for it to answer
+        run: |
+          docker run -d --name ci -p 8080:8080 compressatorium:ci
+          for _ in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8080/health; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::The image did not answer on /health within 60 seconds."
+          docker logs ci
+          exit 1

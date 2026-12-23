@@ -134,6 +134,8 @@
 
 ### Changed
 
+- **Pull requests are tested.** Each one runs ruff, eslint and the full test suite,
+  builds the amd64 image, and checks that the container starts.
 - **Renovate runs on this repo now.** GitHub counts it as a fork, and Renovate skips
   forks unless `renovate.json` sets `forkProcessing`, so it had never run here.
 - **Renovate covers what it was missing.** Python requirements get update PRs (they
@@ -470,6 +472,10 @@
 
 ### Fixed
 
+- **SQLAlchemy 2.1 can't stop the app from starting.** It %-escapes characters like
+  `é` in the database URL, and Alembic fails on a bare `%`. With such a character in
+  the data path, migrations failed at startup. The default `/config` was not
+  affected.
 - **Reset to default clears "Compatible with…"**. Resetting the compression
   options no longer leaves the emulator you picked showing beside the default
   codecs.

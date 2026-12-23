@@ -48,7 +48,7 @@ from sqlalchemy import (
     select,
     text,
 )
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import URL, Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool, StaticPool
 
@@ -674,7 +674,7 @@ def make_engine(db_path: str) -> Engine:
         )
     else:
         eng = create_engine(
-            f"sqlite:///{db_path}",
+            URL.create("sqlite", database=str(db_path)),
             connect_args={"check_same_thread": False, "timeout": 30.0},
             poolclass=NullPool,
             future=True,
@@ -710,9 +710,8 @@ def init_engine(db_path: str, *, create_schema: bool = True) -> Engine:
     global engine, SessionLocal  # noqa: PLW0603, intentional module-level state
     if engine is not None:
         # If the caller re-inits with a different URL, dispose the old.
-        current_url = str(engine.url)
-        wanted_url = "sqlite:///:memory:" if db_path == ":memory:" else f"sqlite:///{db_path}"
-        if current_url == wanted_url:
+        # Compare the path, not the URL text: SQLAlchemy 2.1 %-escapes the text.
+        if engine.url.database == str(db_path):
             return engine
         engine.dispose()
 
@@ -786,7 +785,9 @@ def _alembic_config(target: Engine):
         if ini_path.is_file() and script_location.is_dir():
             cfg = Config(str(ini_path))
             cfg.set_main_option("script_location", str(script_location))
-            cfg.set_main_option("sqlalchemy.url", str(target.url))
+            # Alembic reads the value back through ConfigParser, where a bare "%"
+            # is an error. SQLAlchemy 2.1 %-escapes the URL (":memory:", "é").
+            cfg.set_main_option("sqlalchemy.url", str(target.url).replace("%", "%%"))
             return cfg
 
     searched = ", ".join(
