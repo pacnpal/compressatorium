@@ -134,6 +134,16 @@
 
 ### Changed
 
+- **Renovate covers what it was missing.** Python requirements get update PRs (they
+  are open `>=` floors, so none were ever due), and so do the debian and node base
+  images (their digests carry no date, so the 3-day minimum age held them forever).
+  maxcso, makeps3iso, extract-xiso, commons-io and rom-converto are tracked from the
+  Dockerfile and wait for approval on the dashboard. The example compose files stay
+  on `latest`. A major lint-tool update no longer merges itself, and the stale bot
+  leaves Renovate's PRs and dashboard alone.
+- **Dev dependency security updates.** `cross-spawn`, `minimatch`,
+  `postcss-selector-parser` and `semver` moved to patched versions in
+  `package-lock.json`. They are only used for linting and don't ship in the image.
 - **Files counts games and offers what's there** (#597).
   - "N games selected", the Convert button and the delete plan count games: a
     disc set, or a playlist and its discs, is one game.

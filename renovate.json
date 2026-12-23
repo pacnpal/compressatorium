@@ -2,13 +2,14 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:best-practices",
-    ":dependencyDashboard",
-    ":semanticCommits",
-    "security:minimumReleaseAgeNpm"
+    ":semanticCommits"
   ],
   "timezone": "America/Los_Angeles",
   "schedule": ["* * * * 1"],
   "labels": ["dependencies"],
+  "dependencyDashboard": {
+    "labels": ["dependencies"]
+  },
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
   "ignorePaths": [
@@ -20,9 +21,14 @@
     "**/test/**",
     "**/tests/**",
     "**/__fixtures__/**",
-    "third_party/**"
+    "third_party/**",
+    "scripts/spike/**"
   ],
   "platformAutomerge": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "addLabels": ["security"]
+  },
   "lockFileMaintenance": {
     "enabled": true,
     "automerge": false,
@@ -31,16 +37,56 @@
   "major": {
     "dependencyDashboardApproval": true
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Versions the Dockerfile keeps in ARGs, marked with a `# renovate:` comment.",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\nARG \\w+_VERSION=\"(?<currentValue>[^\"]+)\""
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Converters the Dockerfile builds from a pinned commit; follows the named branch.",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>git-refs) depName=(?<depName>\\S+) packageName=(?<packageName>\\S+) branch=(?<currentValue>\\S+)\\nARG \\w+_REF=(?<currentDigest>[a-f0-9]{40})"
+      ]
+    }
+  ],
   "packageRules": [
     {
-      "description": "Runtime Python deps stay manual: no PR CI runs pytest.",
-      "matchManagers": ["pip_requirements", "pip_setup", "pep621"],
-      "addLabels": ["python"]
+      "description": "Runtime Python deps stay manual: no PR CI runs pytest. The requirements are open `>=` floors that every new release already satisfies, so without `bump` Renovate never opens a PR for them.",
+      "matchManagers": ["pip_requirements"],
+      "addLabels": ["python"],
+      "rangeStrategy": "bump"
     },
     {
       "description": "Docker base-image updates stay manual: the Dockerfile build/hadolint only run on release, not on PRs.",
       "matchManagers": ["dockerfile", "docker-compose"],
       "addLabels": ["docker"]
+    },
+    {
+      "description": "Never pin our own image: the compose files are examples users copy, and `latest` is the point.",
+      "matchManagers": ["docker-compose"],
+      "matchPackageNames": ["pacnpal/compressatorium"],
+      "enabled": false
+    },
+    {
+      "description": "Converter pins in Dockerfile ARGs wait for approval on the dashboard. They process users' files, and no PR check builds the image.",
+      "matchManagers": ["custom.regex"],
+      "addLabels": ["docker"],
+      "dependencyDashboardApproval": true,
+      "prBodyNotes": [
+        "Build the image before merging. If the ARG has `_SHA256` values next to it, update them by hand in this PR, or the build fails on the checksum. Update any version or date in the comment above it too."
+      ]
+    },
+    {
+      "description": "Digests of moving Docker tags (debian:trixie-slim, node:lts-slim) and branch commits have no release date, so the 3-day minimum age would hold them as pending forever. Versioned releases still wait the 3 days.",
+      "matchDatasources": ["docker", "git-refs"],
+      "matchUpdateTypes": ["digest", "pinDigest"],
+      "minimumReleaseAge": null
     },
     {
       "description": "npm updates stay manual by default: vite/svelte and other build-stack deps feed the release-only Docker frontend build (npm ci + npm run build), which is not run on PRs. Lint/format tooling is automerged by the rule below.",
@@ -55,7 +101,7 @@
       "automerge": true
     },
     {
-      "description": "Automerge lint / formatter tooling only. These neither feed the frontend build nor ship at runtime, so a bad update's worst case is a failing lint, not broken shipped code. Evaluated last so it wins over the manager rules above (e.g. ruff in requirements-dev.txt, eslint in devDependencies).",
+      "description": "Automerge non-major lint / formatter tooling only. These neither feed the frontend build nor ship at runtime, so a bad update's worst case is a failing lint, not broken shipped code. Evaluated last so it wins over the manager rules above (e.g. ruff in requirements-dev.txt, eslint in devDependencies).",
       "matchPackageNames": [
         "eslint",
         "eslint-plugin-svelte",
@@ -64,7 +110,8 @@
         "prettier",
         "ruff"
       ],
-      "automerge": true
+      "automerge": true,
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"]
     }
   ]
 }

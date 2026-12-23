@@ -3,7 +3,7 @@
 # upstream every few days, which busts the entire layer cache and forces a full
 # rebuild. Pinning keeps the registry build cache effective and the build
 # reproducible. apt-get update inside the stages still pulls security patches;
-# bump these digests periodically (docker buildx imagetools inspect <img>).
+# Renovate opens PRs to bump these digests (renovate.json).
 #   debian:trixie-slim, golang:1.26-trixie (Go 1.26.11) and node:lts-slim
 #   digests captured 2026-11-13.
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS builder
@@ -53,6 +53,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # which has the ZSO and --crc support this app relies on; the latest *tag*
 # (v1.13.0) predates them, so a commit SHA is used rather than a tag. Override
 # with --build-arg MAXCSO_REF=<tag|sha> to update maxcso intentionally.
+# renovate: datasource=git-refs depName=maxcso packageName=https://github.com/unknownbrackets/maxcso branch=master
 ARG MAXCSO_REF=961f232cf99d546b2b7e704c0ecf3fc5bea52221
 # hadolint ignore=DL3008
 RUN apt-get update -o Acquire::Retries=3 && \
@@ -94,6 +95,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Pinned to an immutable commit so release images are reproducible. master @
 # 2022-03-09 (latest upstream; last tagged release predates it). Override with
 # --build-arg MAKEPS3ISO_REF=<tag|sha> to update makeps3iso intentionally.
+# renovate: datasource=git-refs depName=makeps3iso packageName=https://github.com/bucanero/ps3iso-utils branch=master
 ARG MAKEPS3ISO_REF=878090980a9042c61901920fed1b034af215e8c7
 # hadolint ignore=DL3008
 RUN apt-get update -o Acquire::Retries=3 && \
@@ -129,6 +131,7 @@ FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f0
 ENV DEBIAN_FRONTEND=noninteractive
 # Pinned to an immutable commit (master @ 2026-09-11, v2.7.1). Override with
 # --build-arg EXTRACT_XISO_REF=<tag|sha> to update extract-xiso intentionally.
+# renovate: datasource=git-refs depName=extract-xiso packageName=https://github.com/XboxDev/extract-xiso branch=master
 ARG EXTRACT_XISO_REF=3f5b62cfe68f000b0e3c8a30104973f3a297948e
 # hadolint ignore=DL3008
 RUN apt-get update -o Acquire::Retries=3 && \
@@ -218,6 +221,7 @@ FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f0
 ENV DEBIAN_FRONTEND=noninteractive
 ARG JWUDTOOL_URL="https://github.com/Maschell/JWUDTool/releases/download/0.4/JWUDTool-0.4.jar"
 ARG JWUDTOOL_SHA256="5654889d722ea673c3582b620d866197115307914f93ad326a8f658e4d88ae83"
+# renovate: datasource=maven depName=commons-io:commons-io
 ARG COMMONS_IO_VERSION="2.22.0"
 ARG COMMONS_IO_SHA256="2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -257,6 +261,7 @@ RUN wget -q "${JWUDTOOL_URL}" -O JWUDTool.jar && \
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS rom-converto-builder
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH
+# renovate: datasource=github-releases depName=DevYukine/rom-converto extractVersion=^v(?<version>.+)$
 ARG ROM_CONVERTO_VERSION="0.24.0"
 ARG ROM_CONVERTO_SHA256_AMD64="0d4abd56cfec477ff447f68b656d45ca48f670f464363bca2d895b1eee2c356d"
 ARG ROM_CONVERTO_SHA256_ARM64="990286bc3367342b0e04ab6dd0d28d8e95c3133ac2b4c5d6440a119e541b0b43"

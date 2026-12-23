@@ -395,7 +395,7 @@ the non-obvious rows is in §8 to §14.
 | 31 | `.github/workflows/label.yml` + `.github/labeler.yml` | PR auto-labeling by path. | Add a path glob if you want a label |
 | 31a | `.github/workflows/screenshots.yml` | **Take screenshots**: rebuilds the README/docs captures from `shots.yml` and commits them on `latest`. | See §3.6 item 49 |
 | 31b | `.github/workflows/stale.yml` | Marks stale issues/PRs. | Irrelevant |
-| 32 | `renovate.json` | Dependency bumps are handled by **Renovate**, not Dependabot — there is no `.github/dependabot.yml`. | Only if adding a new ecosystem |
+| 32 | `renovate.json` | Dependency bumps are handled by **Renovate**, not Dependabot — there is no `.github/dependabot.yml`. See §10. | Only if adding a new ecosystem or a pinned `ARG` in the Dockerfile |
 | 33 | `pyproject.toml` | pylint + ruff config (Codacy reads this). | Respect line-length 100, py310 |
 | 34 | `.pylintrc`, `.prospector.yaml`, `.bandit` | Python lint/security (bandit flags `shell=True`, predictable tmp). | Follow the no-shell rule (§15) |
 | 35 | `eslint.config.js`, `.eslintrc.json`, `.jshintrc` | ESLint for the frontend (`src/`). | New JS and Svelte must pass |
@@ -1516,7 +1516,25 @@ as root. No changes needed there.
 | `label.yml` + `labeler.yml` | PR | Path-based auto-labels. Add a glob if you want your area labeled. |
 | `screenshots.yml` | push / manual | **Take screenshots**: rebuilds the README/docs captures from `shots.yml` and commits them on `latest`. Relevant whenever your tool changes the UI. |
 | `stale.yml` | schedule | Marks stale issues/PRs. Irrelevant. |
-| *Renovate* (`renovate.json`) | schedule (Mondays) | Dependency PRs, via the Renovate app — **not** Dependabot; there is no `.github/dependabot.yml`. Adjust only if you introduce a new manifest. |
+| *Renovate* (`renovate.json`) | schedule (Mondays) | Dependency PRs, via the Renovate app — **not** Dependabot; there is no `.github/dependabot.yml`. Adjust only if you introduce a new manifest, or mark a new Dockerfile `ARG` (below). |
+
+**Pinned `ARG`s in the Dockerfile.** Renovate reads `FROM` lines on its own, but it
+only sees a version or commit in an `ARG` when the line right above it is a
+`# renovate:` comment. If your tool adds a pin, add one of these:
+
+```dockerfile
+# renovate: datasource=github-releases depName=owner/tool extractVersion=^v(?<version>.+)$
+ARG MYTOOL_VERSION="1.2.3"
+
+# renovate: datasource=git-refs depName=mytool packageName=https://github.com/owner/tool branch=master
+ARG MYTOOL_REF=<40-character commit>
+```
+
+The `ARG` name has to end in `_VERSION` or `_REF`. These updates wait for a tick on
+the Dependency Dashboard issue, because no PR check builds the image. Renovate
+doesn't touch `_SHA256` values, so update those by hand in its PR. `mame-tools`,
+JWUDTool and nkit2iso have no comment on purpose: the first is tied to a dated Debian
+snapshot, JWUDTool has had no release since 2020, and nkit2iso is vendored.
 
 Key takeaways for a contributor:
 - **The image only builds on a release.** There is no build-on-push. To
