@@ -1,7 +1,7 @@
 fastapi>=0.168.3
 uvicorn[standard]>=0.58.0
 sse-starlette>=4.0.1
-pydantic-settings>=2.14.2
+pydantic-settings>=2.16.4
 py7zr>=1.1.4
 rarfile>=4.5
 defusedxml>=0.7.1
