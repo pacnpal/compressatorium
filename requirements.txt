@@ -11,7 +11,7 @@ alembic>=1.18.5
 PyYAML>=6.0
 # nsz: Nintendo Switch NSP/XCI <-> NSZ/XCZ (de)compressor. Pulls zstandard +
 # pycryptodome itself. Ships NO keys; the operator supplies their own prod.keys.
-nsz>=4.6.1
+nsz>=5.0.0
 # Apprise: optional notification destinations (Discord, Telegram, ntfy, ...). Imported
 # lazily; webhooks need nothing. Nothing is sent until a destination is configured.
 apprise>=1.11.0
