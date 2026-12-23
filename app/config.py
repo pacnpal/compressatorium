@@ -301,7 +301,7 @@ class Settings(BaseSettings):
     )
     # rom-converto binary path (DevYukine/rom-converto, the converter RomM
     # ships; Xbox 360 ISO -> ZAR so far). The image downloads the pinned
-    # release (v0.24.0, SHA-256 checked) to /usr/local/bin/rom-converto; set
+    # release (v0.28.0, SHA-256 checked) to /usr/local/bin/rom-converto; set
     # ROM_CONVERTO_PATH to relocate/override.
     rom_converto_path: str = Field(
         default="/usr/local/bin/rom-converto", alias="ROM_CONVERTO_PATH",

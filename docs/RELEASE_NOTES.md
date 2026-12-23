@@ -469,6 +469,8 @@
   `/api/romm/auto-convert/run`, and the uncalled `GET /api/jobs/{id}/events`
   (use `/api/jobs/events`), `POST /api/dat/prune` and `GET/PUT
   /api/ledger/settings`. `POST /api/dat/match` stays: ROMarr calls it.
+- **rom-converto is now v0.28.0**, the version RomM ships. The conversions here
+  work the same as before.
 
 ### Fixed
 

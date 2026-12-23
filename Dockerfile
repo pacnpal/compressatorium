@@ -250,10 +250,10 @@ RUN wget -q "${JWUDTOOL_URL}" -O JWUDTool.jar && \
 # rom-converto builder stage: the pinned release binary for the build arch.
 #
 # DevYukine/rom-converto (MIT) is the converter RomM ships; this app runs the
-# version RomM pins, v0.24.0, for Xbox 360 ISO -> ZAR. Upstream publishes plain
+# version RomM pins, v0.28.0, for Xbox 360 ISO -> ZAR. Upstream publishes plain
 # per-arch binaries (no archive). The asset names say x64, not amd64, so
-# TARGETARCH is mapped here. Each SHA-256 is the one the spike (#421) recorded,
-# which matched the release's own .sha256 files; a mismatch fails the build.
+# TARGETARCH is mapped here. Each SHA-256 is the one in the release's own
+# SHA256SUMS file; a mismatch fails the build.
 # The glibc builds run on trixie-slim with no extra libraries. The runtime
 # stage smoke-tests the binary with --version.
 # DL3008 ignored for the same reason as the other builders (generic deps).
@@ -262,9 +262,9 @@ FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f0
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=DevYukine/rom-converto extractVersion=^v(?<version>.+)$
-ARG ROM_CONVERTO_VERSION="0.24.0"
-ARG ROM_CONVERTO_SHA256_AMD64="0d4abd56cfec477ff447f68b656d45ca48f670f464363bca2d895b1eee2c356d"
-ARG ROM_CONVERTO_SHA256_ARM64="990286bc3367342b0e04ab6dd0d28d8e95c3133ac2b4c5d6440a119e541b0b43"
+ARG ROM_CONVERTO_VERSION="0.28.0"
+ARG ROM_CONVERTO_SHA256_AMD64="8d8e5a4ba3975d0938cd03019863f44d508d553509e8c4760dbea94b7f4290e6"
+ARG ROM_CONVERTO_SHA256_ARM64="382eb526b0e08e0f723b3f387b65eee17cd0b5461bed2d7a77d314158287b430"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # hadolint ignore=DL3008
 RUN apt-get update -o Acquire::Retries=3 && \
@@ -429,7 +429,7 @@ RUN printf '#!/bin/sh\nexec java -XX:MaxRAMPercentage=75.0 -jar /usr/local/share
 COPY --from=extract-xiso-builder /tmp/extract-xiso/build/extract-xiso /usr/local/bin/extract-xiso
 COPY --from=extract-xiso-builder /tmp/extract-xiso/LICENSE.TXT /usr/share/doc/extract-xiso/LICENSE.TXT
 
-# Install rom-converto from its stage (the pinned, SHA-256-checked v0.24.0
+# Install rom-converto from its stage (the pinned, SHA-256-checked v0.28.0
 # release; Xbox 360 ISO -> ZAR). --version runs no update check.
 COPY --from=rom-converto-builder /tmp/rom-converto/rom-converto /usr/local/bin/rom-converto
 RUN rom-converto --version > /dev/null
