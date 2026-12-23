@@ -182,7 +182,7 @@ RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && \
 # CGO_ENABLED=0 yields a static binary: nothing to add to the runtime stage's
 # shared-library list.
 # ---------------------------------------------------------------------------
-FROM golang:1.26-trixie@sha256:19ce7a1fdc59527aa568805ea100c380900d059d251e914fb86e11fd0ce68952 AS nkit2iso-builder
+FROM golang:1.27-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS nkit2iso-builder
 ENV DEBIAN_FRONTEND=noninteractive
 # The upstream commit the vendored source was taken from (main @ 2026-07-18,
 # ahead of the v0.1.0 tag). It only feeds the version stamp below and does not
