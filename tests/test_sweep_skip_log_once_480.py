@@ -358,6 +358,7 @@ async def test_a_check_rule_with_no_verifier_is_logged_once_per_change(
 ) -> None:
     from routes import libraries as routes
     from services import libraries
+    from services.rules import check as checks
     from services.rules import sweep
 
     # A file a tool checks on this Platform: a CHD.
@@ -382,6 +383,8 @@ async def test_a_check_rule_with_no_verifier_is_logged_once_per_change(
     tool_ready["ready"] = True
     with caplog.at_level(logging.DEBUG):
         await sweep.sweep(library, ignore_schedule=True)
+        # The check it started holds the CHD, and a held file is skipped as busy.
+        await checks.drain()
     assert _skips(caplog) == []
     tool_ready["ready"] = False
     with caplog.at_level(logging.DEBUG):
