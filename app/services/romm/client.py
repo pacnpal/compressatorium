@@ -26,6 +26,7 @@ import urllib.request
 from typing import Any
 
 from logging_setup import get_logger
+from utils.junk import is_junk_entry
 
 logger = get_logger("romm")
 
@@ -414,9 +415,16 @@ class RommClient:
         return {"enabled": True, "platform_formats": formats, "library_targets": targets}
 
     def platforms(self) -> list[dict]:
-        """Return RomM's platforms. Flat array, not paginated."""
+        """Return RomM's platforms. Flat array, not paginated.
+
+        A NAS metadata folder RomM scanned as a platform (``@eaDir``, #512,
+        #673) is never one, so it is left out here, for every caller.
+        """
         result = self._request("GET", "/api/platforms")
-        return result if isinstance(result, list) else []
+        return [
+            p for p in result
+            if not (isinstance(p, dict) and is_junk_entry(p.get("fs_slug") or ""))
+        ] if isinstance(result, list) else []
 
     def roms(
         self, platform_id: int, *, with_files: bool = True,

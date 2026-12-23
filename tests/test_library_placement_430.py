@@ -314,7 +314,10 @@ def _romm(vol, monkeypatch):
         type(romm_client_module.romm_client), "library_root",
         property(lambda _self: str(root)),
     )
-    monkeypatch.setattr(romm_client_module.romm_client, "platforms", lambda: list(catalog))
+    # Below ``platforms()``, so its junk filter runs (#673).
+    monkeypatch.setattr(
+        romm_client_module.romm_client, "_request", lambda *_args, **_kwargs: list(catalog),
+    )
     return root, catalog
 
 

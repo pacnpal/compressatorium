@@ -362,9 +362,6 @@ class RommLibrary(LibraryDefaults):
                 rom_count=_count(p.get("rom_count")),
             )
             for p in catalog if isinstance(p, dict) and p.get("id") is not None
-            # A NAS metadata folder RomM scanned as a platform (``@eaDir``,
-            # #512) is never one: never offered, placed or swept.
-            and not is_junk_entry(p.get("fs_slug") or "")
         ]
 
     def images(self, platform_id: str) -> list[Image]:
