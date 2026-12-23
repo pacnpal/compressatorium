@@ -85,6 +85,22 @@ def test_upgrade_head_on_fresh_db(fresh_db_path: str):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("name", ["donn\u00e9es.db", "100%41.db", "a b?c.db"])
+def test_a_path_a_url_would_escape_starts_and_reopens(tmp_path: Path, name: str):
+    """The file lands at exactly the path asked for, and a second init with
+    the same path keeps the engine."""
+    path = str(tmp_path / name)
+    engine = _db.init_engine(path, create_schema=False)
+    _db.apply_migrations()
+    assert Path(path).is_file()
+    assert _db.init_engine(path, create_schema=False) is engine
+
+
+def test_reopening_an_in_memory_database_keeps_it():
+    engine = _db.init_engine(":memory:")
+    assert _db.init_engine(":memory:") is engine
+
+
 def test_stamp_head_on_preexisting_schema(fresh_db_path: str):
     # Simulate the previous release: schema populated by create_all,
     # no alembic_version row.
