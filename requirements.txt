@@ -14,4 +14,4 @@ PyYAML>=6.0
 nsz>=4.6.1
 # Apprise: optional notification destinations (Discord, Telegram, ntfy, ...). Imported
 # lazily; webhooks need nothing. Nothing is sent until a destination is configured.
-apprise>=1.11.0
+apprise>=1.13.1
