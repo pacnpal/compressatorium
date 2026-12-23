@@ -30,3 +30,7 @@ jobs:
         stale-pr-message: 'Stale pull request message'
         stale-issue-label: 'no-issue-activity'
         stale-pr-label: 'no-pr-activity'
+        # Renovate reads a closed PR as "skip this version", and its dashboard
+        # issue stays open for good, so neither may go stale.
+        exempt-issue-labels: 'dependencies'
+        exempt-pr-labels: 'dependencies'
