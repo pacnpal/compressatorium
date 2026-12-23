@@ -1704,6 +1704,7 @@ async def test_a_lingering_swap_keeps_the_job_from_placing_the_output(
     output is kept, set aside, not over the Source's way back."""
     from services import referrers, staging
     from services.romm import swap_journal
+    from services.task_sets import drain_tasks
 
     platform = _platform(vol)
     monkeypatch.setattr(referrers, "CANCEL_GRACE_SECONDS", 0.3)
@@ -1731,6 +1732,9 @@ async def test_a_lingering_swap_keeps_the_job_from_placing_the_output(
         if [r["state"] for r in _journal()] == ["rolled_back"]:
             break
         await asyncio.sleep(0.05)
+    # The job's locks are let go after the undo; don't leave that to a later test.
+    await asyncio.wait_for(
+        drain_tasks(convert_routes.job_manager._background_tasks), timeout=5)
 
     assert [r["state"] for r in _journal()] == ["rolled_back"], _journal()
     assert (platform / "Game.iso").read_bytes() == SOURCE_BYTES

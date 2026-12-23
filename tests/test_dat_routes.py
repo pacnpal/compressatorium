@@ -1748,6 +1748,9 @@ async def test_schedule_match_job_filters_denied_paths_but_schedules_remainder(
     tmp_path, isolated_dat_store, monkeypatch, caplog,
 ):
     """Mix of allowed and denied paths: denied are dropped, job runs on the rest."""
+    from services.job_manager import job_manager
+    from services.task_sets import drain_tasks
+
     upload = _make_upload_file(SAMPLE_DAT_XML)
     await dat_routes.import_dat(file=upload)
 
@@ -1763,13 +1766,6 @@ async def test_schedule_match_job_filters_denied_paths_but_schedules_remainder(
     monkeypatch.setattr(dat_routes, "is_within_configured_volumes", _acl)
     monkeypatch.setattr(dat_routes, "compute_file_sha1", AsyncMock(return_value="a" * 40))
 
-    captured: list[asyncio.Task] = []
-    real_create_task = asyncio.create_task
-    monkeypatch.setattr(
-        dat_routes.asyncio, "create_task",
-        lambda coro: captured.append(real_create_task(coro)) or captured[-1],
-    )
-
     with caplog.at_level("WARNING", logger="compressatorium.dat"):
         job_id = await dat_routes.schedule_match_job(
             [allowed_path, "/tmp/denied-a", "/tmp/denied-b"],
@@ -1777,11 +1773,10 @@ async def test_schedule_match_job_filters_denied_paths_but_schedules_remainder(
 
     assert isinstance(job_id, str)
     assert any("dropped 2 path(s) outside configured volumes" in r.message for r in caplog.records)
-    # Drain the scheduled task so it doesn't pollute later tests.
-    if captured:
-        await asyncio.wait_for(captured[0], timeout=5)
-    # Give the done-callback one extra loop tick to discard from the set.
-    await asyncio.sleep(0)
+    # Wait for the match job, then for the Ledger write it starts when it ends. A
+    # write left on the shared job manager fails every later test that shuts it down.
+    await asyncio.wait_for(drain_tasks(dat_routes._background_match_tasks), timeout=5)
+    await asyncio.wait_for(drain_tasks(job_manager._background_tasks), timeout=5)
 
 
 @pytest.mark.asyncio
