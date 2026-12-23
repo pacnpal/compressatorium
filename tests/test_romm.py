@@ -1620,6 +1620,26 @@ async def test_connection_test_with_a_cleared_token_does_not_reuse_the_saved_one
     assert seen == ["", "rmm_saved"], seen
 
 
+@pytest.mark.asyncio
+async def test_connection_test_does_not_count_junk_folders(settings_db) -> None:
+    """#673: the "(N consoles)" count leaves out ``@eaDir``."""
+    answers = {
+        "/api/heartbeat": {"VERSION": "3.0"},
+        "/api/platforms": [
+            {"id": 1, "slug": "ngc", "fs_slug": "ngc"},
+            {"id": 50, "slug": "eadir", "fs_slug": "@eaDir"},
+        ],
+    }
+    with patch.object(
+        RommClient, "_request", side_effect=lambda _method, path, **_kw: answers.get(path, {}),
+    ):
+        result = await romm_routes.test_romm_connection(
+            romm_routes.RommSettingsPatch(url="http://romm:8080", token="rmm_test"),
+        )
+    assert result["authorized"] is True
+    assert result["platform_count"] == 1
+
+
 def test_multipart_refuses_control_characters_in_a_value() -> None:
     """A remote-supplied value must not be able to forge a part header."""
     from services.romm.client import RommError, _encode_multipart
@@ -1801,6 +1821,27 @@ async def test_platform_listing_carries_the_narrowed_tool_ids() -> None:
     assert "chdman" not in by_name["GameCube"]
     assert "chdman" in by_name["PlayStation 2"]
     assert "dolphin" not in by_name["PlayStation 2"]
+
+
+@pytest.mark.asyncio
+async def test_platform_listing_leaves_out_junk_folders() -> None:
+    """#673: RomM scans Synology's ``@eaDir`` as a platform; it is never one.
+
+    A real platform with no games stays, and so does one with no ``fs_slug``.
+    """
+    platforms = [
+        {"id": 1, "name": "GameCube", "slug": "ngc", "fs_slug": "ngc", "rom_count": 0},
+        {"id": 2, "name": "PlayStation 2", "slug": "ps2"},
+        {"id": 3, "name": "Switch", "slug": "switch", "fs_slug": None},
+        {"id": 50, "name": "@Eadir", "slug": "eadir", "fs_slug": "@eaDir", "rom_count": 0},
+    ]
+    with patch.object(RommClient, "base_url", "http://romm:8080"), \
+            patch.object(RommClient, "library_root", "/data/library"), \
+            patch("services.romm.client._urlopen", return_value=_response(platforms)):
+        rows = await romm_routes.romm_platforms()
+
+    assert [row["name"] for row in rows] == ["GameCube", "PlayStation 2", "Switch"]
+    assert rows[0]["rom_count"] == 0
 
 
 @pytest.mark.asyncio

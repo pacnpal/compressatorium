@@ -652,6 +652,12 @@
   Enter the list kept the old words while the box showed new ones. The words
   now filter the listed games as you type, with no new scan. Enter still
   lists them again.
+- **RomM's console list leaves out NAS folders** (#673). When RomM had scanned
+  Synology's `@eaDir` folder as a platform, Libraries > RomM > Automation
+  showed it as a console with 0 games and its own "Convert to" list. It and
+  the other system folders (`#recycle`, `lost+found` and so on) are now left
+  out there, in the RomM card's console count and in the connection test's.
+  Real consoles with 0 games still show.
 
 ## 4.6.0 (2026-11-20)
 

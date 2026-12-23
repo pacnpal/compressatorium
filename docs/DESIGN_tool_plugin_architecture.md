@@ -3714,8 +3714,9 @@ a Library that needs its Platform records (RomM's folder names, carried as
   every existing record. When `placed_in` refuses the pick,
   `PlacementUnknown.choices` and `.picked` carry the choices, so the
   listing's row for the picked folder keeps its chooser and the pick can be
-  changed. `RommLibrary.platforms` drops a record whose
-  `fs_slug` is a junk name (`utils.junk.is_junk_entry`, Synology's `@eaDir`).
+  changed. `RommClient.platforms` drops a record whose
+  `fs_slug` is a junk name (`utils.junk.is_junk_entry`, Synology's `@eaDir`),
+  so every caller gets the filtered list (#673).
   `RommLibrary.pick_folder(platform, folder)` saves a pick after checking it is
   one folder (no path in it) and one of the choices; the panel's "Automatic"
   option sends None to forget it (`PUT /api/libraries/{id}/placements/{platform}`, 422
@@ -10678,8 +10679,9 @@ payload without them.
 see: OS and NAS metadata, plus RomM's `.romm_tmp_*` converter staging (prefix
 match only) and this app's own `.compressatorium-stage` folder
 (`STAGE_DIR_NAME`, section 3.3.21). The file browser listing and search, `walk_tree` (DAT scan, the duplicate finder's sheet walk), the
-folder Library walk (which feeds sweeps, check Rules and the Platform walk) and
-the Switch key search all route through it. Add a new ignored name there, not in
+folder Library walk (which feeds sweeps, check Rules and the Platform walk),
+the Switch key search and RomM's platform list (`RommClient.platforms`, by
+`fs_slug`) all route through it. Add a new ignored name there, not in
 a caller.
 
 ## DAT import and Redump sync (`services/dat_import.py`, #524)
