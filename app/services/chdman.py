@@ -26,6 +26,11 @@ __all__ = ["ConversionCancelled", "ChdmanService", "chdman_service"]
 CHDMAN_CONVERTIBLE_EXTENSIONS = {".gdi", ".iso", ".cue", ".bin"}
 CONVERTIBLE_EXTENSIONS = CHDMAN_CONVERTIBLE_EXTENSIONS
 
+# Temporary DVD-only mitigation for libFLAC 1.5.0 encoder reuse memory growth
+# (https://github.com/xiph/flac/pull/948). Keep explicit selections unchanged.
+# The compatibility picker also uses this list for an empty codec selection.
+DVD_DEFAULT_CODECS = ("lzma", "zlib", "huff")
+
 logger = get_logger("chdman")
 
 
@@ -51,6 +56,8 @@ class ChdmanService(VerifyingRunnerService):
             # sector size of the raw hard-disk images this mode targets.
             cmd = cmd[:2] + ["-us", "512"] + cmd[2:]
         if mode == "createdvd":
+            if not compression:
+                compression = ",".join(DVD_DEFAULT_CODECS)
             # Insert -hs 2048 after mode for PSP compatibility
             cmd = [
                 self.chdman_path,

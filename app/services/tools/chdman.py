@@ -17,7 +17,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from config import settings
 from logging_setup import get_logger
 from models import CHDInfo, OutputStatus
-from services.chdman import CHDMAN_CONVERTIBLE_EXTENSIONS, chdman_service
+from services.chdman import (
+    CHDMAN_CONVERTIBLE_EXTENSIONS,
+    DVD_DEFAULT_CODECS,
+    chdman_service,
+)
 from services.disc_id import (
     DiscIdStorageAbandoned,
     bounded_disc_read,
@@ -94,16 +98,15 @@ _CD_READS = frozenset({".cue", ".gdi", ".iso"})
 _SHEET_EXTS = frozenset({".cue", ".gdi"})
 _DVD_READS = frozenset({".iso"})
 _NONE: frozenset[str] = frozenset()
-# What chdman compresses with when a create job sends no ``-c`` (its default
-# compression lists in chdman.cpp): CD images use the CD codecs, hard disk,
-# raw and DVD use the general list, laserdisc A/V Huffman.
+# Effective codecs when a create job chooses none. These follow chdman's
+# native lists except DVD, where the service supplies a FLAC-free workaround.
 _CD_DEFAULT_CODECS = ("cdlz", "cdzl", "cdfl")
 _GENERAL_DEFAULT_CODECS = ("lzma", "zlib", "huff", "flac")
 _IMPLICIT_CODECS = {
     "createraw": _GENERAL_DEFAULT_CODECS,
     "createhd": _GENERAL_DEFAULT_CODECS,
     "createcd": _CD_DEFAULT_CODECS,
-    "createdvd": _GENERAL_DEFAULT_CODECS,
+    "createdvd": DVD_DEFAULT_CODECS,
     "createld": ("avhu",),
 }
 # The codecs each create mode takes with ``-c`` (#471), the shared
