@@ -6,7 +6,7 @@
 # Renovate opens PRs to bump these digests (renovate.json).
 #   debian:trixie-slim, golang:1.26-trixie (Go 1.26.11) and node:lts-slim
 #   digests captured 2026-11-13.
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS builder
 
 # Install build dependencies
 #
@@ -46,7 +46,7 @@ RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && \
 # reproducibility.
 # DL3008 ignored for the same reason as the z3ds builder (generic build deps).
 # ---------------------------------------------------------------------------
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS maxcso-builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS maxcso-builder
 ENV DEBIAN_FRONTEND=noninteractive
 # Pinned to an immutable maxcso commit so release images are reproducible
 # (the build workflow passes only APP_VERSION). This is master @ 2024-01-26,
@@ -90,7 +90,7 @@ RUN make && \
 # PARAM.SFO readback, so extractps3iso (round-trip) isn't needed.
 # DL3008 ignored for the same reason as the other builders (generic build deps).
 # ---------------------------------------------------------------------------
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS makeps3iso-builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS makeps3iso-builder
 ENV DEBIAN_FRONTEND=noninteractive
 # Pinned to an immutable commit so release images are reproducible. master @
 # 2022-03-09 (latest upstream; last tagged release predates it). Override with
@@ -127,7 +127,7 @@ RUN make -C makeps3iso && \
 # pinned for reproducible release images.
 # DL3008 ignored for the same reason as the other builders (generic build deps).
 # ---------------------------------------------------------------------------
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS extract-xiso-builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS extract-xiso-builder
 ENV DEBIAN_FRONTEND=noninteractive
 # Pinned to an immutable commit (master @ 2026-09-11, v2.7.1). Override with
 # --build-arg EXTRACT_XISO_REF=<tag|sha> to update extract-xiso intentionally.
@@ -217,7 +217,7 @@ RUN CGO_ENABLED=0 go build -trimpath \
 # zip/unzip live only in this stage; the runtime image never needs them.
 # DL3008 ignored for the same reason as the other builders (generic deps).
 # ---------------------------------------------------------------------------
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS jwudtool-builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS jwudtool-builder
 ENV DEBIAN_FRONTEND=noninteractive
 ARG JWUDTOOL_URL="https://github.com/Maschell/JWUDTool/releases/download/0.4/JWUDTool-0.4.jar"
 ARG JWUDTOOL_SHA256="5654889d722ea673c3582b620d866197115307914f93ad326a8f658e4d88ae83"
@@ -258,7 +258,7 @@ RUN wget -q "${JWUDTOOL_URL}" -O JWUDTool.jar && \
 # stage smoke-tests the binary with --version.
 # DL3008 ignored for the same reason as the other builders (generic deps).
 # ---------------------------------------------------------------------------
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS rom-converto-builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS rom-converto-builder
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=DevYukine/rom-converto extractVersion=^v(?<version>.+)$
@@ -302,7 +302,7 @@ ARG APP_VERSION=dev
 ENV VITE_APP_VERSION=${APP_VERSION}
 RUN npm run build
 
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS runtime
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runtime
 
 # ---------------------------------------------------------------------------
 # Immutable pin: mame-tools 0.285+dfsg1-1 from snapshot.debian.org
