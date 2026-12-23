@@ -262,7 +262,7 @@ FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f0
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=DevYukine/rom-converto extractVersion=^v(?<version>.+)$
-ARG ROM_CONVERTO_VERSION="0.24.0"
+ARG ROM_CONVERTO_VERSION="0.28.0"
 ARG ROM_CONVERTO_SHA256_AMD64="0d4abd56cfec477ff447f68b656d45ca48f670f464363bca2d895b1eee2c356d"
 ARG ROM_CONVERTO_SHA256_ARM64="990286bc3367342b0e04ab6dd0d28d8e95c3133ac2b4c5d6440a119e541b0b43"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
