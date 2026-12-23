@@ -102,6 +102,12 @@
       "automerge": true
     },
     {
+      "description": "ci.yml tests on the image's Python (Debian trixie's 3.13). It moves with the base image, by hand.",
+      "matchFileNames": [".github/workflows/ci.yml"],
+      "matchDepNames": ["python"],
+      "enabled": false
+    },
+    {
       "description": "Automerge non-major lint / formatter tooling only. These neither feed the frontend build nor ship at runtime, so a bad update's worst case is a failing lint, not broken shipped code. Evaluated last so it wins over the manager rules above (e.g. ruff in requirements-dev.txt, eslint in devDependencies).",
       "matchPackageNames": [
         "eslint",
