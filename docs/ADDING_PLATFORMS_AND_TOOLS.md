@@ -1516,7 +1516,7 @@ as root. No changes needed there.
 | `label.yml` + `labeler.yml` | PR | Path-based auto-labels. Add a glob if you want your area labeled. |
 | `screenshots.yml` | push / manual | **Take screenshots**: rebuilds the README/docs captures from `shots.yml` and commits them on `latest`. Relevant whenever your tool changes the UI. |
 | `stale.yml` | schedule | Marks stale issues/PRs. Irrelevant. |
-| *Renovate* (`renovate.json`) | schedule (Mondays) | Dependency PRs, via the Renovate app — **not** Dependabot; there is no `.github/dependabot.yml`. Adjust only if you introduce a new manifest, or mark a new Dockerfile `ARG` (below). |
+| *Renovate* (`renovate.json`) | schedule (Mondays) | Dependency PRs, via the Renovate app — **not** Dependabot; there is no `.github/dependabot.yml`. Adjust only if you introduce a new manifest, or mark a new Dockerfile `ARG` (below). Keep `forkProcessing`: GitHub counts this repo as a fork, and Renovate skips forks without it. |
 
 **Pinned `ARG`s in the Dockerfile.** Renovate reads `FROM` lines on its own, but it
 only sees a version or commit in an `ARG` when the line right above it is a

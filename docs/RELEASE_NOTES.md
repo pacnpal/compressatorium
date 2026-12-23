@@ -134,6 +134,8 @@
 
 ### Changed
 
+- **Renovate runs on this repo now.** GitHub counts it as a fork, and Renovate skips
+  forks unless `renovate.json` sets `forkProcessing`, so it had never run here.
 - **Renovate covers what it was missing.** Python requirements get update PRs (they
   are open `>=` floors, so none were ever due), and so do the debian and node base
   images (their digests carry no date, so the 3-day minimum age held them forever).

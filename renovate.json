@@ -4,6 +4,7 @@
     "config:best-practices",
     ":semanticCommits"
   ],
+  "forkProcessing": "enabled",
   "timezone": "America/Los_Angeles",
   "schedule": ["* * * * 1"],
   "labels": ["dependencies"],
