@@ -58,13 +58,13 @@
   ],
   "packageRules": [
     {
-      "description": "Runtime Python deps stay manual: no PR CI runs pytest. The requirements are open `>=` floors that every new release already satisfies, so without `bump` Renovate never opens a PR for them.",
+      "description": "Runtime Python deps stay manual, for a person to read the changelog; ci.yml runs the tests on each PR. The requirements are open `>=` floors that every new release already satisfies, so without `bump` Renovate never opens a PR for them.",
       "matchManagers": ["pip_requirements"],
       "addLabels": ["python"],
       "rangeStrategy": "bump"
     },
     {
-      "description": "Docker base-image updates stay manual: the Dockerfile build/hadolint only run on release, not on PRs.",
+      "description": "Docker base-image updates stay manual: ci.yml builds and starts the image on each PR, but only for amd64. arm64 is built on release.",
       "matchManagers": ["dockerfile", "docker-compose"],
       "addLabels": ["docker"]
     },
@@ -75,12 +75,12 @@
       "enabled": false
     },
     {
-      "description": "Converter pins in Dockerfile ARGs wait for approval on the dashboard. They process users' files, and no PR check builds the image.",
+      "description": "Converter pins in Dockerfile ARGs wait for approval on the dashboard. They process users' files, and the PR check builds them but converts nothing.",
       "matchManagers": ["custom.regex"],
       "addLabels": ["docker"],
       "dependencyDashboardApproval": true,
       "prBodyNotes": [
-        "Build the image before merging. If the ARG has `_SHA256` values next to it, update them by hand in this PR, or the build fails on the checksum. Update any version or date in the comment above it too."
+        "If the ARG has `_SHA256` values next to it, update them by hand in this PR, or the Build image check fails on the checksum. Try a real conversion before merging. Update any version or date in the comment above it too."
       ]
     },
     {
@@ -90,7 +90,7 @@
       "minimumReleaseAge": null
     },
     {
-      "description": "npm updates stay manual by default: vite/svelte and other build-stack deps feed the release-only Docker frontend build (npm ci + npm run build), which is not run on PRs. Lint/format tooling is automerged by the rule below.",
+      "description": "npm updates stay manual by default: vite, svelte and the UI libraries ship to users, and ci.yml builds the frontend but doesn't look at it. Lint/format tooling is automerged by the rule below.",
       "matchManagers": ["npm"],
       "addLabels": ["javascript"]
     },

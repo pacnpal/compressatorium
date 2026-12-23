@@ -392,6 +392,7 @@ the non-obvious rows is in §8 to §14.
 | 28 | *(no workflow file)* — **Codacy** runs as a GitHub App checks integration ("Codacy Static Code Analysis"), configured in the Codacy UI plus the in-repo config in rows 33–39. There is **no** `.github/workflows/codacy.yml`. | ruff, eslint, pylint, bandit, etc. | New code must pass; see §11 |
 | 29 | `.github/workflows/codeql.yml` | Push/PR/weekly CodeQL. Its matrix is exactly two languages: `python` and `javascript-typescript`. (PRs also show an `Analyze (actions)` job — that one is configured in the repo's code-scanning settings, not in this file, so don't edit this matrix expecting to change it.) | Auto-covers new code |
 | 30 | `.github/workflows/docker-image.yml` | On release: hadolint, multi-arch build, Trivy scan, SBOM/attestation. | Dockerfile must pass hadolint; see §8/§10 |
+| 30a | `.github/workflows/ci.yml` | Every PR: ruff, eslint, pytest, hadolint, and an amd64 image that has to start. | Must pass; see §10 |
 | 31 | `.github/workflows/label.yml` + `.github/labeler.yml` | PR auto-labeling by path. | Add a path glob if you want a label |
 | 31a | `.github/workflows/screenshots.yml` | **Take screenshots**: rebuilds the README/docs captures from `shots.yml` and commits them on `latest`. | See §3.6 item 49 |
 | 31b | `.github/workflows/stale.yml` | Marks stale issues/PRs. | Irrelevant |
@@ -1513,6 +1514,7 @@ as root. No changes needed there.
 | `docker-image.yml` | **release published** / manual with a version | Builds/pushes multi-arch image to Docker Hub + GHCR, runs **hadolint** (Dockerfile must pass), **Trivy** CRITICAL/HIGH scan (a vulnerable new dep can fail this), generates SBOM + provenance attestation, and **publishes `README.md` as the Docker Hub description**. Also syncs `package.json` from the release tag, and writes the release's title and notes with AI (needs the `OPENROUTER_API_KEY` secret). Run by hand with a version, it creates the tag and release first. |
 | *Codacy* — **not a workflow** | PR | Runs as a GitHub App check ("Codacy Static Code Analysis"): ruff, eslint, pylint, bandit, etc. New Python/JS must lint clean. Honors `pyproject.toml`, `.pylintrc`, `eslint.config.js`, `.codacy.yml`. Configured in the Codacy UI — there is no `.github/workflows/codacy.yml` to edit. |
 | `codeql.yml` | push, PR, weekly | CodeQL SAST. The matrix in this file is **python** and **javascript-typescript** only; the `Analyze (actions)` job you'll also see on PRs comes from the repo's code-scanning settings, not from here. New code is scanned automatically, no config change, but don't introduce flagged patterns (for example command injection, another reason for the no-`shell=True` rule). |
+| `ci.yml` | PR, push to `latest` | **Lint and test**: ruff, eslint and the full pytest suite. **Build image**: hadolint, an amd64 build of the Dockerfile, then the container has to answer on `/health`. Tests that need a real converter skip here. |
 | `label.yml` + `labeler.yml` | PR | Path-based auto-labels. Add a glob if you want your area labeled. |
 | `screenshots.yml` | push / manual | **Take screenshots**: rebuilds the README/docs captures from `shots.yml` and commits them on `latest`. Relevant whenever your tool changes the UI. |
 | `stale.yml` | schedule | Marks stale issues/PRs. Irrelevant. |
@@ -1531,13 +1533,14 @@ ARG MYTOOL_REF=<40-character commit>
 ```
 
 The `ARG` name has to end in `_VERSION` or `_REF`. These updates wait for a tick on
-the Dependency Dashboard issue, because no PR check builds the image. Renovate
+the Dependency Dashboard issue, because the PR check builds the converter but converts nothing with it. Renovate
 doesn't touch `_SHA256` values, so update those by hand in its PR. `mame-tools`,
 JWUDTool and nkit2iso have no comment on purpose: the first is tied to a dated Debian
 snapshot, JWUDTool has had no release since 2020, and nkit2iso is vendored.
 
 Key takeaways for a contributor:
-- **The image only builds on a release.** There is no build-on-push. To
+- **The image is only published on a release.** `ci.yml` builds it on each PR to
+  prove it builds and starts, but pushes nothing. To
   ship your tool you (or a maintainer) publish a release tagged `vX.Y.Z`, or run
   the image workflow by hand with that version; CI then
   builds `linux/amd64,linux/arm64` and tags `latest`/`beta` accordingly.

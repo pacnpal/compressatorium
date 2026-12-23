@@ -254,6 +254,11 @@ extend-exclude = [
     "app/.venv",
 ]
 
+[tool.ruff.lint]
+# Named so a ruff update can't change what the PR check enforces: ruff 0.17
+# turned on many more rules by default. These are the defaults before that.
+select = ["E4", "E7", "E9", "F"]
+
 [tool.pytest.ini_options]
 # A stalled test fails with its name instead of hanging CI (#332). Generous on
 # purpose: the slowest real-binary tests take well under a minute.
