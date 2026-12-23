@@ -3010,7 +3010,7 @@ the mode entry, §3.7) is the user-facing reason for
 a mode whose `supports_delete_on_verify` is False not for want of a check but
 because deleting would lose something nothing can rebuild. rom-converto's
 `zar_compress` (#422) is the first: a ZAR holds the disc's files, not the disc,
-and v0.24.0 can't turn one back into an ISO, so there is no Round-trip against
+and v0.28.0 can't turn one back into an ISO, so there is no Round-trip against
 the Source. The mode contract is the only switch: no caller branches on the tool.
 It is read in four places, each falling back to its old wording when the reason
 is empty:

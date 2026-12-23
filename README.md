@@ -30,7 +30,7 @@ A game image converter that wraps twelve tools: **CHDMAN** (MAME), **dolphin-too
 | **Wii U** | Wii U disc images | .wud, .wux | .wux, .wud | None (fixed); a verify-after-conversion toggle | None | `JWUDTool` (Java) |
 | **NKit** | NKit-shrunk GameCube / Wii discs | .nkit.iso, .nkit.gcz | .iso, .rvz (via the `nkit_to_rvz` chain) | None (fixed) | None | `nkit2iso` (+ dolphin-tool for `nkit_to_rvz`) |
 | **Xbox** | Xbox / Xbox 360 disc images | .iso (only images holding an Xbox filesystem) | .xiso.iso | None (fixed) | None | `extract-xiso` |
-| **rom-converto** | Xbox 360 disc images for Xenia; PSP PBPs; 3DS CIA and CCI | .iso, .xiso.iso (only images holding an Xbox 360 filesystem), .pbp (PSP games only), .cia, .cci, .3ds | .zar, .iso, .cci, .cia | None (fixed) | None (keys built into rom-converto; the app never downloads or ships any) | `rom-converto` v0.24.0 |
+| **rom-converto** | Xbox 360 disc images for Xenia; PSP PBPs; 3DS CIA and CCI | .iso, .xiso.iso (only images holding an Xbox 360 filesystem), .pbp (PSP games only), .cia, .cci, .3ds | .zar, .iso, .cci, .cia | None (fixed) | None (keys built into rom-converto; the app never downloads or ships any) | `rom-converto` v0.28.0 |
 | **eXoDOS** | eXoDOS DOS game zips, for RomM | .zip (only zips holding one game folder that has a template or a DOS program) | .dosz | None (fixed) | Nothing to set: templates are found in your eXoDOS `!dos` folder | none (built in) |
 | **RAR sets** | Multi-part RAR sets (usenet downloads), RAR4 and RAR5 | the set's first volume: .rar (with .r00, .r01, …) or .part01.rar (with .part02.rar, …) | the one file inside the set, under its own name | None (fixed) | None | `unar` |
 
@@ -2677,7 +2677,7 @@ in the image at `/usr/share/doc/extract-xiso/LICENSE.TXT`.
 The rom-converto tool packs an Xbox 360 disc image into a **ZAR** (ZArchive), the
 format [Xenia](https://xenia.jp) mounts directly, using
 [rom-converto](https://github.com/DevYukine/rom-converto) (MIT), the converter
-RomM ships. The image runs the version RomM pins, **v0.24.0**, downloaded from
+RomM ships. The image runs the version RomM pins, **v0.28.0**, downloaded from
 the release and checked against its SHA-256 for amd64 and arm64.
 
 - **Offered only on Xbox 360 images.** Like the Xbox tool, it looks inside each
@@ -2689,7 +2689,7 @@ the release and checked against its SHA-256 for amd64 and arm64.
   Only the game's files go in, zstd-compressed; the video partition and disc
   padding don't.
 - **The source is always kept.** A ZAR holds the disc's files, not the disc, and
-  rom-converto 0.24.0 has no ZAR to ISO command, so the output can't be
+  rom-converto 0.28.0 has no ZAR to ISO command, so the output can't be
   Round-tripped against the ISO. There is no delete-after-verify option, and the
   convert panel, the Rule editor and the API say why. Keep (or delete) the ISO
   yourself once you've checked the ZAR in Xenia.

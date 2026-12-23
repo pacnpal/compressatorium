@@ -1,7 +1,7 @@
 """Service wrapper for rom-converto (DevYukine/rom-converto), the converter RomM ships.
 
 One binary that converts several unrelated formats. This app runs the version
-RomM pins, v0.24.0, and uses it only for what no other tool here does: Xbox 360
+RomM pins, v0.28.0, and uses it only for what no other tool here does: Xbox 360
 ISO -> ZAR (Xenia's ZArchive, #422), PSP PBP -> ISO and 3DS CIA <-> CCI (#423).
 One table (``_CALLS``) says how each mode runs; every mode goes through the
 same ``convert``: a private work folder, then a move into place.
@@ -32,7 +32,7 @@ it:
   of the messages. Failures print ``Error: ...`` and exit 1; a usage error
   exits 2.
 * **A ZAR can't be decoded back to the ISO.** It stores the disc's files, not
-  its sectors, and v0.24.0 has no ZAR -> ISO command. So there is no
+  its sectors, and v0.28.0 has no ZAR -> ISO command. So there is no
   Round-trip, and the mode keeps its Source (``ModeSpec.source_kept_reason``).
   ``xenon verify`` decodes every block and checks its hash, which is the
   output's own check.
@@ -78,7 +78,7 @@ _OWNER = "rom_converto"
 logger = get_logger("rom_converto")
 
 # The release this app pins, the one RomM ships (spike #421).
-ROM_CONVERTO_VERSION = "0.24.0"
+ROM_CONVERTO_VERSION = "0.28.0"
 
 ZAR_MODE = "zar_compress"
 # Every Xbox 360 disc image is an ``.iso``, like PSP, PS2 and GameCube images,
