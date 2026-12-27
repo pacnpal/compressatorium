@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import errno
+import gc
 import os
 import threading
 import time
@@ -41,7 +42,11 @@ def _vol(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(settings, "chd_volumes", str(volume))
     monkeypatch.setattr(settings, "data_mount_root", str(volume))
     monkeypatch.setattr(volume_guard, "WALK_STALL_SECONDS", STALL, raising=False)
+    # Late in a full run a garbage collection can pause everything for longer than
+    # STALL, which looks like a frozen mount.
+    gc.disable()
     yield volume
+    gc.enable()
     if _db.engine is not None:
         _db.engine.dispose()
     _db.engine = None

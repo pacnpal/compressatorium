@@ -18,6 +18,7 @@ from services import db as _db
 from services import referrers
 from services.referrers import Phase, Referrer, ReferrerChange, ReferrerError, ReferrerRegistry
 from services.referrers.m3u import M3uReferrer
+from services.task_sets import drain_tasks
 
 from app.models import (
     ConversionMode,
@@ -644,6 +645,9 @@ async def test_a_job_keeps_its_holds_while_an_abandoned_apply_cleans_up(
             break
         await asyncio.sleep(0.02)
     assert not lock_manager.is_locked(str(source))
+    # The release may still be ending; don't leave it on the shared job manager.
+    await asyncio.wait_for(
+        drain_tasks(convert_routes.job_manager._background_tasks), timeout=5)
 
 
 @pytest.mark.asyncio
