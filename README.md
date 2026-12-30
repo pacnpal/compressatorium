@@ -338,6 +338,8 @@ Both registries provide identical images with multi-architecture support (`linux
 | `X.Y.Z-beta-N` | Specific pre-release build (e.g., `3.7.0-beta-3`) |
 | `sha-xxxxxxx` | Specific commit build |
 
+> **Compose version selection:** Downloading a Compose file from a GitHub release (including through ROM Hub) pins the file, not the container image. The supplied files use `:latest`. See [pinning the image](docs/DOCKER-COMPOSE.md#pinning-the-container-image) before using an older release or holding a major version.
+
 ### Opting in to beta updates
 
 To track pre-release builds, pull the `:beta` tag instead of `:latest`:
