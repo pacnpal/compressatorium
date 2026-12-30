@@ -2,6 +2,36 @@
 
 This is a quick reference for the available Docker Compose configurations.
 
+## Pinning the container image
+
+The supplied Compose files intentionally follow `pacnpal/compressatorium:latest`.
+Downloading a file from a tagged GitHub release, including with ROM Hub's
+`release_tag` or `major_version` setting, selects that release's Compose file.
+It does not pin the image while the file still refers to `:latest`.
+
+To hold a specific published stable version, edit only the Compressatorium
+service's `image:` value in your local Compose file. For example, the GitHub
+release `v4.6.1` has the Docker Hub image `pacnpal/compressatorium:4.6.1`
+(or `ghcr.io/pacnpal/compressatorium:4.6.1`). For an immutable pin, use the
+published image digest instead of a tag. Keep your existing mounts, ports and
+other settings.
+
+Check the image references in the effective configuration without starting or
+pulling anything:
+
+```bash
+docker compose -f docker-compose.yml config --images
+```
+
+Use the actual filename if you saved it under a different name (ROM Hub's
+default is `compressatorium-docker-compose.yml`). This prints the configured
+image references, not the registry's current digest for a mutable tag. If it
+still prints `pacnpal/compressatorium:latest`, the image is not version-pinned.
+
+An older image alone is not a safe rollback: back up `/config` (including the
+job database) and your library before upgrading, and verify that an older
+release can read the data before running it against an upgraded data volume.
+
 ## Available Configurations
 
 ### 1. Single Volume Setup (Basic)
